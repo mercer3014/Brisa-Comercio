@@ -41,10 +41,12 @@ class ProcesarCargaArchivo implements ShouldQueue
         // Tras cada carga cambia la version de los datos (carga_id): dejar el
         // cache caliente para que el explorador y los dashboards respondan al
         // instante con la nueva version.
-        try {
-            \Illuminate\Support\Facades\Artisan::call('geodata:calentar-cache');
-        } catch (\Throwable $e) {
-            report($e);
+        if (config('geodata.calentar_cache_tras_carga', true)) {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('geodata:calentar-cache');
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 }

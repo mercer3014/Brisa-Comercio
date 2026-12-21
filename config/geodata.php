@@ -84,4 +84,24 @@ return [
         'CIFADUANA' => 'valor_cif_aduana_usd',
         'GRAVAMEN' => 'gravamenes_pagados', 'GRAVAMENES' => 'gravamenes_pagados',
     ],
+
+    /*
+    | Organizaciones habilitadas para subir archivos desde el panel de Cargas
+    | (organizacion_id). Solo INE tiene hoy un contrato de columnas validado
+    | antes de escribir. Para habilitar otra, agregue su id cuando su cargador
+    | valide el archivo completo y evite duplicados.
+    */
+    'cargas_habilitadas' => [1],
+
+    'cargas_motivo_deshabilitada' => 'Esta organizacion no esta disponible en el panel todavia: su cargador aun no '
+        .'tiene un contrato de columnas, no valida el archivo antes de guardar y recargar el mismo archivo '
+        .'duplicaria los datos. Se habilitara cuando tenga contrato.',
+
+    /*
+    | Recalentar el cache del portal al terminar cada carga. Por defecto activo.
+    | Se apaga solo desde .env (GEODATA_CALENTAR_CACHE_TRAS_CARGA=false) durante una carga
+    | masiva de muchos archivos, para calentarlo una sola vez al final con
+    | `php artisan geodata:calentar-cache`. Al terminar hay que volver a ponerlo en true.
+    */
+    'calentar_cache_tras_carga' => (bool) env('GEODATA_CALENTAR_CACHE_TRAS_CARGA', true),
 ];

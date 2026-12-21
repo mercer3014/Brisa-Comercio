@@ -6,7 +6,11 @@ import axios from 'axios';
 const props = defineProps({
     organizaciones: Array,
     perfiles: Array,
+    motivoDeshabilitada: String,
 });
+
+// Solo las organizaciones con contrato de columnas se pueden cargar desde el panel.
+const noDisponibles = computed(() => props.organizaciones.filter((o) => !o.habilitada));
 
 const paso = ref(1);
 const cargando = ref(false);
@@ -15,7 +19,7 @@ const arrastrando = ref(false);
 const progreso = ref(0); // % de subida (0-100)
 
 const seleccion = ref({
-    organizacion_id: props.organizaciones[0]?.organizacion_id ?? null,
+    organizacion_id: (props.organizaciones.find((o) => o.habilitada) ?? props.organizaciones[0])?.organizacion_id ?? null,
     tipo_flujo: 'EXPORTACION',
     archivo: null,
     nombre_archivo: '',
@@ -85,6 +89,11 @@ function quitarArchivo() {
 }
 
 async function previsualizar() {
+    const org = props.organizaciones.find((o) => o.organizacion_id === seleccion.value.organizacion_id);
+    if (!org?.habilitada) {
+        errorMsg.value = props.motivoDeshabilitada;
+        return;
+    }
     if (!seleccion.value.archivo) {
         errorMsg.value = 'Seleccione o arrastre un archivo.';
         return;
@@ -162,11 +171,17 @@ function confirmar() {
 
         <!-- PASO 1: selección -->
         <div v-if="paso === 1" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-2xl">
+            <div v-if="noDisponibles.length" class="mb-4 px-4 py-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+                <strong>No disponibles: {{ noDisponibles.map((o) => o.sigla || o.nombre).join(', ') }}.</strong>
+                {{ motivoDeshabilitada }}
+            </div>
             <div class="grid grid-cols-2 gap-4 mb-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Organización</label>
                     <select v-model="seleccion.organizacion_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                        <option v-for="o in organizaciones" :key="o.organizacion_id" :value="o.organizacion_id">{{ o.nombre }}</option>
+                        <option v-for="o in organizaciones" :key="o.organizacion_id" :value="o.organizacion_id" :disabled="!o.habilitada">
+                            {{ o.nombre }}{{ o.habilitada ? '' : ' (no disponible)' }}
+                        </option>
                     </select>
                 </div>
                 <div>
