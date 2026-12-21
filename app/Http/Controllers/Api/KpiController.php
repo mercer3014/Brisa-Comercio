@@ -52,7 +52,7 @@ class KpiController extends Controller
     /** GET /api/v1/organizaciones/{id} — detalle de una organización. */
     public function detalle(int $id): JsonResponse
     {
-        $org = $this->api->organizacion($id);
+        $org = Cache::remember("api.organizaciones.detalle.{$id}", 600, fn () => $this->api->organizacion($id));
 
         if (! $org) {
             return response()->json(['message' => 'Organización no encontrada'], 404);

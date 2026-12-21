@@ -28,8 +28,11 @@ class PortalApi
     public const ORG_MERCOSUR = 3;
     public const ORG_FAOSTAT  = 4;
 
-    private string $valorExpo = 'COALESCE(o.valor_fob_usd,0)';
-    private string $valorImpo = 'COALESCE(o.valor_cif_frontera_usd,0)';
+    // Cada valor cuenta SOLO en su flujo: las filas de importacion tambien traen
+    // valor_fob_usd (dato real del INE) y sumarlo como "exportacion" duplicaba cifras.
+    // tipo_operacion_id: 1 = Exportacion, 3 = "Exportacion" (variante sin tilde), 2 = Importacion.
+    private string $valorExpo = 'CASE WHEN o.tipo_operacion_id IN (1,3) THEN COALESCE(o.valor_fob_usd,0) ELSE 0 END';
+    private string $valorImpo = 'CASE WHEN o.tipo_operacion_id = 2 THEN COALESCE(o.valor_cif_frontera_usd,0) ELSE 0 END';
 
     // =========================================================================
     //  Helpers de formato
@@ -1155,12 +1158,11 @@ class PortalApi
     /** Años (gestiones) INE que tienen importaciones cargadas (cif > 0). */
     public function aniosConImportacionIne(): array
     {
-        return DB::table('operacion_comercio_exterior as o')
-            ->join('tiempo as t', 't.tiempo_id', '=', 'o.tiempo_id')
-            ->where('o.organizacion_id', self::ORG_INE)
-            ->where('o.valor_cif_frontera_usd', '>', 0)
-            ->distinct()->orderBy('t.gestion')
-            ->pluck('t.gestion')->map(fn ($g) => (int) $g)->all();
+        // Se lee de la vista (una fila por año y flujo) en vez de recorrer la tabla de hechos (10 M de filas).
+        return DB::table('mv_resumen_anual_ine')
+            ->where('total_cif_usd', '>', 0)
+            ->distinct()->orderBy('gestion')
+            ->pluck('gestion')->map(fn ($g) => (int) $g)->all();
     }
 
     /** Gestión INE más reciente con importaciones (para que los ratios cuadren). */
@@ -1547,8 +1549,11 @@ class PortalApi
      */
     public function filtroPaises(): array
     {
-        return DB::table('operacion_comercio_exterior as o')
-            ->join('pais as p', 'p.pais_id', '=', 'o.pais_id')
+        // Solo paises CON datos de INE. EXISTS busca un registro por pais en idx_oce_pais
+        // (ms) en vez de agrupar toda la tabla de hechos (10 M de filas, ~3 s).
+        return DB::table('pais as p')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('operacion_comercio_exterior as o')
+                ->whereColumn('o.pais_id', 'p.pais_id')->where('o.organizacion_id', self::ORG_INE))
             ->selectRaw('MIN(p.pais_id) as id, MAX(p.nombre) as nombre, MAX(p.iso_alpha3) as iso')
             ->groupBy(DB::raw('UPPER(TRIM(p.nombre))'))
             ->orderByRaw('MAX(p.nombre)')
@@ -1619,7 +1624,8 @@ class PortalApi
     public function organizaciones(): array
     {
         $conteos = [
-            self::ORG_INE      => DB::table('operacion_comercio_exterior')->count(),
+            // Exacto y sin recorrer la tabla de hechos: suma de la vista anual (se actualiza con refrescar-vistas).
+            self::ORG_INE      => (int) DB::table('mv_resumen_anual_ine')->sum('total_operaciones'),
             self::ORG_ALADI    => DB::table('ranking_comercio')->count(),
             self::ORG_MERCOSUR => DB::table('serie_comercio_zona')->count()
                 + DB::table('serie_comercio_producto_zona')->count(),

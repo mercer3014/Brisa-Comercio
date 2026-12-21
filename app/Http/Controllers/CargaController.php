@@ -34,10 +34,18 @@ class CargaController extends Controller
         ]);
     }
 
+    /** Solo las organizaciones con contrato de columnas pueden cargar desde el panel. */
+    private function organizacionHabilitada(int $organizacionId): bool
+    {
+        return in_array($organizacionId, config('geodata.cargas_habilitadas', []), true);
+    }
+
     public function create(): Response
     {
         return Inertia::render('Cargas/Create', [
-            'organizaciones' => Organizacion::where('activo', true)->orderBy('nombre')->get(['organizacion_id', 'nombre', 'sigla']),
+            'organizaciones' => Organizacion::where('activo', true)->orderBy('nombre')->get(['organizacion_id', 'nombre', 'sigla'])
+                ->map(fn ($o) => $o->setAttribute('habilitada', $this->organizacionHabilitada($o->organizacion_id))),
+            'motivoDeshabilitada' => config('geodata.cargas_motivo_deshabilitada'),
             'perfiles'       => PerfilMapeo::where('activo', true)->get(['perfil_id', 'organizacion_id', 'tipo_flujo', 'etiqueta_version']),
         ]);
     }
@@ -53,6 +61,10 @@ class CargaController extends Controller
             'tipo_flujo'      => ['required', Rule::in(['EXPORTACION', 'IMPORTACION'])],
             'archivo'         => ['required', 'file', 'mimes:xlsx,xlsm,xls,csv,txt', 'max:512000'], // 500 MB
         ]);
+
+        if (! $this->organizacionHabilitada((int) $datos['organizacion_id'])) {
+            return response()->json(['message' => config('geodata.cargas_motivo_deshabilitada')], 422);
+        }
 
         $archivo = $request->file('archivo');
         $ext = strtolower($archivo->getClientOriginalExtension());
@@ -139,6 +151,13 @@ class CargaController extends Controller
             'columnas.*.guardar'                => ['boolean'],
             'columnas.*.a_extra'                => ['boolean'],
         ]);
+
+        // Se verifica en el servidor aunque la pantalla ya lo bloquee: nada se registra ni se encola.
+        if (! $this->organizacionHabilitada((int) $datos['organizacion_id'])) {
+            Storage::disk('local')->delete('cargas_tmp/'.$datos['token']);
+
+            return back()->with('error', config('geodata.cargas_motivo_deshabilitada'));
+        }
 
         $rutaTmp = 'cargas_tmp/'.$datos['token'];
         if (! Storage::disk('local')->exists($rutaTmp)) {

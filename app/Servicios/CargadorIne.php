@@ -32,6 +32,87 @@ class CargadorIne
 {
     private const ORG_ID = 1;
     private const TAM_LOTE = 2000;
+    private const MAX_EJEMPLOS = 5;
+
+    /**
+     * Cabeceras descriptivas de los archivos oficiales => nombre corto.
+     * Coincidencia exacta (tras normalizar). Separadas por flujo porque
+     * "VALOR FOB (dolares)" es VALOR en exportaciones y FOB en importaciones.
+     * ADU y PAG vienen en bolivianos.
+     */
+    private const CABECERAS_LARGAS = [
+        'EXPORTACION' => [
+            'ADUDES'   => ['ADUANA DE DESTINO'],
+            'DESADU'   => ['DESPACHANTE DE ADUANA'],
+            'GESTION'  => ['GESTIÓN DE REFERENCIA EN LA QUE SE REALIZA LA EXPORTACIÓN DE BIENES'],
+            'MES'      => ['MES DE REFERENCIA EN EL QUE SE REALIZA LA EXPORTACIÓN DE BIENES'],
+            'FLUJO'    => ['FLUJO QUE DESCRIBE EL TIPO DE EXPORTACIÓN QUE SE HA REALIZADO'],
+            'NANDINA'  => ['CODIGO ARANCELARIO NANDINA (NOMENCLATURA COMÚN DE LOS PAÍSES MIEMBROS DE LA COMUNIDAD ANDINA)'],
+            'DESNAN'   => ['DESCRIPCION DE NANDINA'],
+            'CAP'      => ['CAPITULO DE NANDINA'],
+            'DESCAP'   => ['DESCRIPCION DEL CAPITULO DE NANDINA', 'DESCRICION DEL CAPITULO DE NANDINA'],
+            'SECC'     => ['SECCION DE NANDINA'],
+            'DESSEC'   => ['DESCRIPCION SECCION DE NANDINA'],
+            'PAIS'     => ['CÓDIGO PAÍS DE DESTINO DE LAS EXPORTACIONES'],
+            'DESPAIS'  => ['DESCRIPCIÓN CÓDIGO PAÍS DE DESTINO DE LAS EXPORTACIONES'],
+            'AREA'     => ['CÓDIGO DE ZONA GEOECONOMICA'],
+            'DESAREA'  => ['DESCRIPCION DE ZONA GEOECONOMICA'],
+            'OTROS'    => ['OTRAS ZONAS GEOECONOMICAS'],
+            'MEDI'     => ['CÓDIGO MEDIO DE TRANSPORTE'],
+            'DESMEDI'  => ['DESCRIPCIÓN CÓDIDO MEDIO DE TRANSPORTE'],
+            'VIASAL'   => ['CODIGO VÍA DE SALIDA'],
+            'DESVIA'   => ['DESCRIPCIÓN CÓDIGO VÍA DE SALIDA'],
+            'DEPART'   => ['CODIGO DEPARTAMENTO DE ORIGEN DE LAS EXPORTACIONES', 'CODIGO DEPTAMENTO DE ORIGEN DE LAS EXPORTACIONES'],
+            'DESDEP'   => ['DESCRIPCIÓN CÓDIGO DEPARTAMENTO ORIGEN DE LAS EXPORTACIONES'],
+            'CUCI3'    => ['CÒDIGO SUBGRUPO CUCI Rev. 3'],
+            'DESCUCI3' => ['DESCRIPCION DE CUCI3 (CLASIFICACIÓN UNIFORME PARA EL COMERCIO INTERNACIONAL)'],
+            'GCE3'     => ['CODIGO GRANDES CATEGORIAS ECONÓMICAS Rev.3'],
+            'DESGCE3'  => ['DESCRIPCION DE GCE3'],
+            'CIIUR3'   => ['CÓDIGO CIIU Rev. 3 (CLASIFICACIÓN INDUSTRIAL INTERNACIONAL UNIFORME DE TODAS LAS ACTIVIDADES ECONÓMICAS)'],
+            'DESCIIU3' => ['DESCRIPCION DE CIIUR3'],
+            'CLACT'    => ['CLASIFICACION POR ACTIVIDAD ECONOMICA'],
+            'CODACT'   => ['CÓDIGO DEL PRODUCTO DE LA ACTIVIDAD ECONÓMICA'],
+            'DESACT'   => ['DESCRIPCIÓN CÓDIGO DEL PRODUCTO DE LA ACTIVIDAD ECONÓMICA'],
+            'TNT'      => ['CÓDIGO DEL PRODUCTO DEL LA CLASIFICACION TRADICIONALES-NO TRADICIONALES'],
+            'DESTNT'   => ['DESCRIPCIÓN CÓDIGO DEL PRODUCTO TNT (PRODUCTOS TRADICIONALES Y NO TRADICIONALES)'],
+            'CLTNT'    => ['CLASIFICACION DE PRODUCTOS TNT'],
+            'KILBRU'   => ['PESO BRUTO (Kilogramos)'],
+            'KILNET'   => ['PESO NETO (Kilogramos)'],
+            'FINO'     => ['PESO FINO'],
+            'VALOR'    => ['VALOR FOB (dólares)'],
+        ],
+        'IMPORTACION' => [
+            'GESTION'  => ['GESTIÓN DE REFERENCIA EN LA QUE SE REALIZA LA IMPORTACIÓN DE BIENES'],
+            'MES'      => ['MES DE REFERENCIA EN EL QUE SE REALIZA LA IMPORTACIÓN DE BIENES'],
+            'ADUANA'   => ['CÓDIGO DE ADUANA DE INGRESO DE LAS IMPORTACIONES'],
+            'DESADU'   => ['DESCRIPCIÓN CÓDIGO ADUANA DE INGRESO DE LAS IMPORTACIONES'],
+            'DEPTO'    => ['CÓDIGO DEPARTAMENTO DONDE SE ENCUENTRA LA ADUANA DE INGRESO DE LAS IMPORTACIONES'],
+            'DESDEPTO' => ['DESCRIPCIÓN CÓDIGO DEPARTAMENTO DONDE SE ENCUENTRA LA ADUANA DE INGRESO DE LAS IMPORTACIONES'],
+            'VIA'      => ['CÓDIGO VÍA DE INGRESO'],
+            'DESVIA'   => ['DESCRIPCIÓN CÓDIGO VÍA DE INGRESO'],
+            'MEDIO'    => ['CÓDIGO MEDIO DE TRANSPORTE'],
+            'DESMED'   => ['DESCRIPCIÓN CÓDIGO MEDIO DE TRANSPORTE'],
+            'PAIS'     => ['CÓDIGO PAÍS DE ORIGEN DE LAS IMPORTACIONES'],
+            'DESPAI'   => ['DESCRIPCIÓN CÓDIGO PAÍS DE ORIGEN'],
+            'DESZON'   => ['DESCRIPCIÓN ZONAS GEOECONOMICAS'],
+            'OTROS'    => ['OTRAS ZONAS GEOECONOMICAS'],
+            'NANDINA'  => ['CODIGO ARANCELARIO NANDINA (NOMENCLATURA COMÚN DE LOS PAÍSES MIEMBROS DE LA COMUNIDAD ANDINA)'],
+            'DESNAN'   => ['DESCRIPCIÓN CÓDIGO NANDINA'],
+            'GCER3'    => ['CÓDIGO GRANDES CATEGORIAS ECONÓMICAS Rev.3'],
+            'DESGCE'   => ['DESCRIPCION CÓDIGO GRANDES CATEGORIAS ECONÓMICAS Rev.3'],
+            'CUODE'    => ['CÓDIGO CLASIFICACIÓN DE USO O DESTINO ECONÓMICO (CUODE)'],
+            'DESCUO'   => ['DESCRIPCION CÓDIGO CUODE'],
+            'CIIUR3'   => ['CÓDIGO CLASIFICACION INTERNACIONAL INDUSTRIAL UNIFORME Rev.3'],
+            'DESCIIU'  => ['DESCRIPCION CÓDIGO CLASIFICACION INTERNACIONAL INDUSTRIAL UNIFORME Rev.3'],
+            'CUCIR3'   => ['CÓDIGO CLASIFICACION UNIFORME DEL COMERCIO INTERNACIONAL Rev.3'],
+            'DESCUCI'  => ['DESCRIPCION CÓDIGO CLASIFICACION UNIFORME DEL COMERCIO INTERNACIONAL Rev.3'],
+            'KILBRU'   => ['PESO BRUTO (Kilogramos)'],
+            'FRO'      => ['VALOR CIF FRONTERA (Dólares)'],
+            'FOB'      => ['VALOR FOB (Dólares)'],
+            'ADU'      => ['VALOR CIF FRONTERA (Bolivianos)'],
+            'PAG'      => ['VALOR GRAVAMENES PAGADOS (Bolivianos)'],
+        ],
+    ];
 
     private int $fuenteId;
     private int $tipoOperacionId;
@@ -62,75 +143,283 @@ class CargadorIne
 
         try {
             $ruta = $rutaDirecta && file_exists($rutaDirecta) ? $rutaDirecta : $this->resolverRuta($carga->carga_id);
-            $ext  = pathinfo($ruta, PATHINFO_EXTENSION);
             $carga->update(['estado' => 'PROCESANDO']);
 
-            $this->esExport        = $carga->tipo_flujo === 'EXPORTACION';
-            $this->colIndex        = [];
-            $this->posCache        = [];
+            // El cache guarda ids creados dentro de la transaccion: si una carga
+            // anterior hizo rollback, esos ids ya no existen.
+            $this->cache    = [];
+            $this->esExport = $carga->tipo_flujo === 'EXPORTACION';
+
+            // 1) Lectura completa SIN escribir nada. Si algo falla, se sale aqui.
+            $resumen = $this->validarArchivo($ruta, $carga->gestion);
+
             $this->fuenteId        = $this->resolverFuente();
             $this->tipoOperacionId = $this->resolverTipoOperacion();
             $this->flujoId         = $this->resolverFlujo();
-            $carga->update(['fuente_id' => $this->fuenteId]);
+            $this->verificarReemplazo($resumen['periodos'], $carga->gestion);
 
-            // Idempotencia por (gestión, flujo): re-cargar un año reemplaza sus filas
-            // sin duplicar, aunque provenga de otra carga. Permite reintentos seguros.
-            if ($carga->gestion) {
-                DB::table('operacion_comercio_exterior')
-                    ->where('organizacion_id', self::ORG_ID)
-                    ->where('flujo_id', $this->flujoId)
-                    ->whereIn('tiempo_id', function ($q) use ($carga) {
-                        $q->select('tiempo_id')->from('tiempo')->where('gestion', $carga->gestion);
-                    })
-                    ->delete();
-            } else {
-                DB::table('operacion_comercio_exterior')->where('carga_id', $carga->carga_id)->delete();
-            }
-
-            $lote = [];
-            $leidas = 0; $validas = 0; $errores = 0;
-
-            foreach ($this->iterarIne($ruta) as $fila) {
-                $leidas++;
-                try {
-                    $row = $this->mapearFila($fila, $carga);
-                    if ($row === null) { continue; }
-                    $lote[] = $row;
-                    $validas++;
-                    if (count($lote) >= self::TAM_LOTE) {
-                        DB::table('operacion_comercio_exterior')->insert($lote);
-                        $lote = [];
-                    }
-                } catch (Throwable $e) {
-                    $errores++;
-                }
-
-                if ($leidas % 20000 === 0) {
-                    $proceso->update(['filas_procesadas' => $leidas]);
-                    $carga->update(['total_filas_leidas' => $leidas, 'total_filas_validas' => $validas, 'total_filas_error' => $errores]);
-                }
-            }
-
-            if (! empty($lote)) {
-                DB::table('operacion_comercio_exterior')->insert($lote);
-            }
-
-            $carga->update([
-                'total_filas_leidas'  => $leidas,
-                'total_filas_validas' => $validas,
-                'total_filas_error'   => $errores,
-                'estado'              => 'COMPLETADO',
-            ]);
-            $proceso->update([
-                'estado'           => 'EXITOSO',
-                'fecha_fin'        => now(),
-                'filas_procesadas' => $leidas,
-                'mensaje_log'      => "INE {$carga->tipo_flujo}: {$validas}/{$leidas} filas insertadas.",
-            ]);
+            // 2) Borrado + insercion atomicos: o queda el archivo entero o nada cambia.
+            DB::transaction(function () use ($carga, $proceso, $ruta, $resumen) {
+                $this->insertarArchivo($carga, $proceso, $ruta, $resumen);
+            });
         } catch (Throwable $e) {
             $carga->update(['estado' => 'FALLIDO']);
             $proceso->update(['estado' => 'FALLIDO', 'fecha_fin' => now(), 'mensaje_log' => 'Error: '.$e->getMessage()]);
             report($e);
+        }
+    }
+
+    /** Se ejecuta dentro de una transaccion: cualquier excepcion deshace el borrado. */
+    private function insertarArchivo(CargaArchivo $carga, $proceso, string $ruta, array $resumen): void
+    {
+        $carga->update(['fuente_id' => $this->fuenteId]);
+
+        // Idempotencia por (gestión, flujo): re-cargar un año reemplaza sus filas
+        // sin duplicar, aunque provenga de otra carga.
+        if ($carga->gestion) {
+            DB::table('operacion_comercio_exterior')
+                ->where('organizacion_id', self::ORG_ID)
+                ->where('flujo_id', $this->flujoId)
+                ->whereIn('tiempo_id', function ($q) use ($carga) {
+                    $q->select('tiempo_id')->from('tiempo')->where('gestion', $carga->gestion);
+                })
+                ->delete();
+        } else {
+            DB::table('operacion_comercio_exterior')->where('carga_id', $carga->carga_id)->delete();
+        }
+
+        $lote = [];
+        $leidas = 0; $validas = 0;
+
+        foreach ($this->iterarIne($ruta) as $fila) {
+            $leidas++;
+            $row = $this->mapearFila($fila, $carga);
+            if ($row === null) { continue; }
+            $lote[] = $row;
+            $validas++;
+            if (count($lote) >= self::TAM_LOTE) {
+                DB::table('operacion_comercio_exterior')->insert($lote);
+                $lote = [];
+            }
+        }
+
+        if (! empty($lote)) {
+            DB::table('operacion_comercio_exterior')->insert($lote);
+        }
+
+        if ($validas !== $resumen['validas']) {
+            throw new \RuntimeException("Se insertaron {$validas} filas y la validacion conto {$resumen['validas']}. No se cambio nada.");
+        }
+
+        $omitidas = $leidas - $validas;
+        $carga->update([
+            'total_filas_leidas'  => $leidas,
+            'total_filas_validas' => $validas,
+            'total_filas_error'   => $omitidas,
+            'estado'              => 'COMPLETADO',
+        ]);
+        $proceso->update([
+            'estado'           => 'EXITOSO',
+            'fecha_fin'        => now(),
+            'filas_procesadas' => $leidas,
+            'mensaje_log'      => "INE {$carga->tipo_flujo}: {$validas}/{$leidas} filas insertadas."
+                .($omitidas ? " {$omitidas} filas sin datos omitidas." : '')
+                .($resumen['pag_negativos']
+                    ? " AVISO: {$resumen['pag_negativos']} filas con PAG negativo (suma absoluta ".number_format($resumen['pag_neg_abs'], 2, '.', '')
+                        .") se cargaron con PAG vacio; el valor original esta en atributos_extra->PAG_original."
+                    : ''),
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    //  Validacion previa (no escribe en la base)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Recorre el archivo entero y lanza una excepcion con el motivo si algo
+     * impide cargarlo completo y correcto.
+     *
+     * @return array{validas:int, periodos:array<int, array<int, true>>}
+     */
+    private function validarArchivo(string $ruta, ?int $gestionDeclarada): array
+    {
+        $ext = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['xlsx', 'xlsm'], true)) {
+            throw new \RuntimeException("El cargador INE solo admite .xlsx o .xlsm (se recibio .{$ext}).");
+        }
+
+        $this->colIndex = [];
+        $this->posCache = [];
+
+        $columnas = [];
+        $conDatos = [];
+        $errores = [];
+        $totalErrores = 0;
+        $validas = 0;
+        $periodos = [];
+        $pagNegativos = 0;
+        $pagNegativosAbs = 0.0;
+
+        $anotar = function (int $numFila, string $motivo) use (&$errores, &$totalErrores) {
+            $totalErrores++;
+            if (count($errores) < self::MAX_EJEMPLOS) {
+                $errores[] = "fila {$numFila}: {$motivo}";
+            }
+        };
+
+        foreach ($this->iterarIne($ruta) as $numFila => $f) {
+            if (! $columnas) {
+                $columnas = $this->columnasExigidas(); // la cabecera ya esta indexada
+            }
+
+            $hayMetrica = false;
+            foreach ($columnas['metricas'] as $nombre => $sinonimos) {
+                $v = trim((string) ($this->col($f, $sinonimos) ?? ''));
+                if ($v === '') { continue; }
+                // "N/A" = sin dato; solo se acepta en columnas opcionales (no en el valor).
+                if (strtoupper($v) === 'N/A' && ! in_array($nombre, $columnas['valor'], true)) { continue; }
+                $hayMetrica = true;
+                $conDatos[$nombre] = true;
+                $n = $this->numeroEstricto($v);
+                if ($n === null) {
+                    $anotar($numFila, "{$nombre} no es un numero claro: '{$v}'");
+                } elseif ($n < 0 && $nombre === 'PAG') {
+                    // Gravamenes negativos (ajustes del INE): la base no admite negativos en esta
+                    // columna, asi que se cargan con PAG vacio y el original en atributos_extra.
+                    $pagNegativos++;
+                    $pagNegativosAbs += abs($n);
+                } elseif ($n < 0) {
+                    $anotar($numFila, "{$nombre} es negativo: {$v}");
+                }
+            }
+
+            $gestion = (int) $this->num($this->col($f, ['GESTION', 'ANIO', 'ANO']) ?? $gestionDeclarada);
+            $nandina = trim((string) ($this->col($f, ['NANDINA', 'PARTIDA']) ?? ''));
+            if ($gestion < 1980 || $gestion > 2100 || $nandina === '') {
+                // Fila vacia o de relleno se omite; si trae valores, se perderian datos.
+                if ($hayMetrica) {
+                    $anotar($numFila, 'tiene valores pero le falta GESTION o NANDINA');
+                }
+                continue;
+            }
+            $validas++;
+
+            if (! ctype_digit($nandina)) {
+                $anotar($numFila, "NANDINA no es un codigo numerico: '{$nandina}'");
+            }
+            $pais = trim((string) ($this->col($f, ['PAIS', 'CODPAIS']) ?? ''));
+            if (! ctype_digit($pais)) {
+                $anotar($numFila, $pais === '' ? 'PAIS vacio' : "PAIS no es un codigo numerico: '{$pais}'");
+            }
+            $mes = trim((string) ($this->col($f, ['MES']) ?? ''));
+            if (! ctype_digit($mes) || (int) $mes < 1 || (int) $mes > 12) {
+                $anotar($numFila, "MES invalido: '{$mes}'");
+            }
+            if ($gestionDeclarada && $gestion !== $gestionDeclarada) {
+                $anotar($numFila, "GESTION {$gestion} no coincide con la gestion declarada {$gestionDeclarada}");
+            }
+            $periodos[$gestion][(int) $mes] = true;
+        }
+
+        if (! $this->colIndex) {
+            throw new \RuntimeException('No se encontro una fila de cabecera con las columnas GESTION y NANDINA.');
+        }
+        if ($validas === 0) {
+            throw new \RuntimeException('El archivo no tiene ninguna fila de datos valida.');
+        }
+        foreach ($columnas['valor'] as $nombre) {
+            if (empty($conDatos[$nombre])) {
+                throw new \RuntimeException("La columna {$nombre} esta vacia en todo el archivo.");
+            }
+        }
+        if ($totalErrores > 0) {
+            throw new \RuntimeException("El archivo tiene {$totalErrores} errores. Primeros: ".implode('; ', $errores).'.');
+        }
+
+        return [
+            'validas'       => $validas,
+            'periodos'      => $periodos,
+            'pag_negativos' => $pagNegativos,
+            'pag_neg_abs'   => $pagNegativosAbs,
+        ];
+    }
+
+    /**
+     * Columnas obligatorias segun el flujo elegido. Tambien detecta que el
+     * archivo sea del otro flujo. Requiere la cabecera ya indexada.
+     */
+    private function columnasExigidas(): array
+    {
+        $tiene = function (array $sinonimos): bool {
+            foreach ($sinonimos as $s) {
+                if (isset($this->colIndex[$this->n($s)])) { return true; }
+            }
+            return false;
+        };
+
+        if ($this->esExport && $tiene(['FRO', 'PAG'])) {
+            throw new \RuntimeException('El archivo parece de IMPORTACION (trae FRO/PAG) y se eligio EXPORTACION.');
+        }
+        if (! $this->esExport && ! $tiene(['FRO']) && $tiene(['VALOR'])) {
+            throw new \RuntimeException('El archivo parece de EXPORTACION (trae VALOR y no FRO) y se eligio IMPORTACION.');
+        }
+
+        $valor = $this->esExport
+            ? ['VALOR' => ['VALOR', 'FOB']]
+            : ['FOB' => ['FOB'], 'FRO' => ['FRO']];
+
+        $faltan = [];
+        foreach (['MES' => ['MES'], 'PAIS' => ['PAIS', 'CODPAIS']] + $valor as $nombre => $sinonimos) {
+            if (! $tiene($sinonimos)) { $faltan[] = $nombre; }
+        }
+        if ($faltan) {
+            throw new \RuntimeException('Faltan columnas obligatorias: '.implode(', ', $faltan).'.');
+        }
+
+        $opcionales = $this->esExport
+            ? ['KILBRU' => ['KILBRU'], 'KILNET' => ['KILNET'], 'FINO' => ['FINO', 'PFINO']]
+            : ['KILBRU' => ['KILBRU', 'KILOS'], 'ADU' => ['ADU'], 'PAG' => ['PAG']];
+
+        return ['valor' => array_keys($valor), 'metricas' => $valor + $opcionales];
+    }
+
+    /** null si el texto no es un numero o si sus separadores son ambiguos. */
+    private function numeroEstricto(string $v): ?float
+    {
+        $ok = is_numeric($v)
+            || preg_match('/^-?\d{1,3}(\.\d{3})+,\d+$/', $v)   // 1.234,50
+            || preg_match('/^-?\d{1,3}(,\d{3})+\.\d+$/', $v)   // 1,234.50
+            || preg_match('/^-?\d+,\d{1,2}$/', $v);            // 12,5
+
+        return $ok ? $this->num($v) : null;
+    }
+
+    /**
+     * Frena los reemplazos que destruirian o duplicarian datos sin que se haya
+     * pedido (hasta que exista la confirmacion "Reemplazar").
+     */
+    private function verificarReemplazo(array $periodos, ?int $gestionDeclarada): void
+    {
+        foreach ($periodos as $gestion => $meses) {
+            $enBase = DB::table('tiempo')->where('gestion', $gestion)
+                ->whereExists(function ($q) {
+                    $q->from('operacion_comercio_exterior')
+                        ->whereColumn('operacion_comercio_exterior.tiempo_id', 'tiempo.tiempo_id')
+                        ->where('organizacion_id', self::ORG_ID)
+                        ->where('flujo_id', $this->flujoId);
+                })
+                ->pluck('mes')->map(fn ($m) => (int) $m)->all();
+
+            if (! $enBase) { continue; }
+
+            if (! $gestionDeclarada) {
+                throw new \RuntimeException("Ya hay datos de {$gestion} para este flujo. Para reemplazarlos, indique la gestion {$gestion} al subir.");
+            }
+            $perdidos = array_diff($enBase, array_keys($meses));
+            if ($perdidos) {
+                sort($perdidos);
+                throw new \RuntimeException("El archivo no trae los meses ".implode(', ', $perdidos)." de {$gestion} que ya estan cargados; reemplazar los borraria.");
+            }
         }
     }
 
@@ -147,14 +436,20 @@ class CargadorIne
             foreach ($reader->getSheetIterator() as $hoja) {
                 $cabeceras = null;
                 $intentos = 0;
+                $numFila = 0;
                 foreach ($hoja->getRowIterator() as $fila) {
+                    $numFila++;
                     $vals = array_map(function ($c) {
                         $v = $c->getValue();
                         return $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : $v;
                     }, $fila->getCells());
 
                     if ($cabeceras === null) {
-                        $norm = array_map(fn ($v) => $this->n((string) $v), $vals);
+                        $alias = $this->aliasCabeceras();
+                        $norm = array_map(function ($v) use ($alias) {
+                            $k = $this->n((string) $v);
+                            return $alias[$k] ?? $k;
+                        }, $vals);
                         if (in_array('GESTION', $norm, true) && in_array('NANDINA', $norm, true)) {
                             $cabeceras = $norm;
                             // Índice normalizado => posición (se calcula una sola vez por archivo).
@@ -173,7 +468,7 @@ class CargadorIne
 
                     // Se entrega la fila indexada cruda; el acceso por nombre se hace
                     // con posiciones precomputadas (sin regex por fila).
-                    yield $vals;
+                    yield $numFila => $vals;
                 }
                 if ($cabeceras !== null) {
                     break; // ya procesamos la hoja de datos
@@ -215,11 +510,19 @@ class CargadorIne
             $grav      = $this->col($f, ['PAG']);
         }
 
+        // La base no admite gravamenes negativos: PAG queda vacio y se conserva el original.
+        $pagNegativo = null;
+        if ($grav !== null && ($gravNum = $this->numNull($grav)) !== null && $gravNum < 0) {
+            $pagNegativo = $gravNum;
+        }
+
         return [
             'organizacion_id'   => self::ORG_ID,
             'carga_id'          => $carga->carga_id,
             'fuente_id'         => $this->fuenteId,
             'tiempo_id'         => $this->resolverTiempo($gestion, $mes),
+            // Copia indexada de tiempo.gestion: PortalApi filtra por ella (idx_oce_org_gestion).
+            'gestion'           => $gestion,
             'tipo_operacion_id' => $this->tipoOperacionId,
             'flujo_id'          => $this->flujoId,
             'producto_id'       => $this->resolverProducto($f, $nandina),
@@ -245,8 +548,8 @@ class CargadorIne
             'valor_fob_usd'          => $this->numNull($fob),
             'valor_cif_frontera_usd' => $this->numNull($cifFro),
             'valor_cif_aduana_usd'   => $this->numNull($cifAdu),
-            'gravamenes_pagados'     => $this->numNull($grav),
-            'atributos_extra'        => null,
+            'gravamenes_pagados'     => $pagNegativo === null ? $this->numNull($grav) : null,
+            'atributos_extra'        => $pagNegativo === null ? null : json_encode(['PAG_original' => $pagNegativo]),
         ];
     }
 
@@ -378,6 +681,10 @@ class CargadorIne
             if ($desc !== '') {
                 $id = DB::table('zona_geoeconomica')->where('fuente_id', $this->fuenteId)->whereRaw('LOWER(descripcion)=?', [mb_strtolower($desc)])->value('zona_id');
                 if ($id) { return (int) $id; }
+            } else {
+                // Fila sin zona: reutilizar la zona 0 ("Sin zona") si ya existe; crearla solo si falta.
+                $id = DB::table('zona_geoeconomica')->where('fuente_id', $this->fuenteId)->where('codigo_zona', 0)->value('zona_id');
+                if ($id) { return (int) $id; }
             }
             $next = (int) (DB::table('zona_geoeconomica')->where('fuente_id', $this->fuenteId)->max('codigo_zona') ?? 0) + 1;
             return (int) DB::table('zona_geoeconomica')->insertGetId([
@@ -503,6 +810,18 @@ class CargadorIne
         return $p === null ? null : ($vals[$p] ?? null);
     }
 
+    private function aliasCabeceras(): array
+    {
+        $alias = [];
+        foreach (self::CABECERAS_LARGAS[$this->esExport ? 'EXPORTACION' : 'IMPORTACION'] as $corto => $largas) {
+            foreach ($largas as $larga) {
+                $alias[$this->n($larga)] = $corto;
+            }
+        }
+
+        return $alias;
+    }
+
     private function n(string $s): string
     {
         return strtoupper(preg_replace('/[^a-z0-9]/i', '', $s));
@@ -537,7 +856,9 @@ class CargadorIne
 
     private function numNull($v): ?float
     {
-        return ($v === null || $v === '') ? null : $this->num($v);
+        $t = strtoupper(trim((string) ($v ?? '')));
+
+        return ($t === '' || $t === 'N/A') ? null : $this->num($v);
     }
 
     private function resolverRuta(int $cargaId): string
